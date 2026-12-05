@@ -1,0 +1,6 @@
+.build/
+.tools/
+dist/
+*.dmg
+.DS_Store
+__pycache__/

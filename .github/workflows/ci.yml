@@ -1,0 +1,63 @@
+name: CI
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  test-and-build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: swift --version && sw_vers
+      - name: Unit tests, localization, app build
+        env: { SWIFTPM: swift, SKIP_SYSTEM: "1" }
+        run: scripts/test.sh
+      - name: Universal app + DMG (ad-hoc signed)
+        env: { SWIFTPM: swift, UNIVERSAL: "1" }
+        run: |
+          scripts/build-app.sh
+          scripts/make-dmg.sh
+          lipo -info "dist/UC Fix.app/Contents/MacOS/UCFix"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UCFix
+          path: |
+            dist/*.dmg
+            dist/*.sha256
+  # Developer ID signing + notarization run only when these secrets exist; nothing here claims a signed build otherwise.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v') && vars.HAS_DEVELOPER_ID == 'true'
+    needs: test-and-build
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import certificate
+        env:
+          P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+        run: |
+          echo "$P12" | base64 --decode > cert.p12
+          security create-keychain -p ci build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p ci build.keychain
+          security import cert.p12 -k build.keychain -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k ci build.keychain
+      - name: Build, sign, notarize
+        env:
+          SWIFTPM: swift
+          UNIVERSAL: "1"
+          SIGN_ID: ${{ secrets.DEVELOPER_ID_NAME }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          VERSION="${VERSION#v}" scripts/build-app.sh
+          VERSION="${VERSION#v}" scripts/make-dmg.sh
+          xcrun notarytool store-credentials UCFIX_NOTARY --apple-id "${{ secrets.NOTARY_APPLE_ID }}" --team-id "${{ secrets.NOTARY_TEAM_ID }}" --password "${{ secrets.NOTARY_PASSWORD }}"
+          VERSION="${VERSION#v}" scripts/notarize.sh
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.dmg
+            dist/*.sha256
