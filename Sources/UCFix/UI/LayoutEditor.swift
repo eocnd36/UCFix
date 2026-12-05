@@ -11,11 +11,12 @@ struct LayoutEditor: View {
         let world = model.config.screenWorld
         GeometryReader { geo in
             let bounds = world.devices.compactMap(\.worldBounds)
-            let minX = bounds.map(\.minX).min() ?? 0, minY = bounds.map(\.minY).min() ?? 0
-            let maxX = bounds.map(\.maxX).max() ?? 1, maxY = bounds.map(\.maxY).max() ?? 1
+            // Explicit CGFloat: Swift 6.1 (CI) can't resolve the mixed Double/CGFloat arithmetic below.
+            let minX = CGFloat(bounds.map(\.minX).min() ?? 0), minY = CGFloat(bounds.map(\.minY).min() ?? 0)
+            let maxX = CGFloat(bounds.map(\.maxX).max() ?? 1), maxY = CGFloat(bounds.map(\.maxY).max() ?? 1)
             let pad: CGFloat = 0.25
-            let w = (maxX - minX) * (1 + 2 * pad), h = (maxY - minY) * (1 + 2 * pad)
-            let scale = min(geo.size.width / max(w, 1), geo.size.height / max(h, 1))
+            let w: CGFloat = (maxX - minX) * (1 + 2 * pad), h: CGFloat = (maxY - minY) * (1 + 2 * pad)
+            let scale: CGFloat = min(geo.size.width / max(w, 1), geo.size.height / max(h, 1))
             let ox: CGFloat = (geo.size.width - (maxX - minX) * scale) / 2 - minX * scale
             let oy: CGFloat = (geo.size.height - (maxY - minY) * scale) / 2 - minY * scale
 
