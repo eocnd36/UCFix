@@ -39,15 +39,20 @@ scripts/notarize.sh                                                             
 
 CI (`.github/workflows/ci.yml`) builds, tests, makes an ad-hoc universal DMG on every push, and runs the signed + notarized release job only for `v*` tags when the repository variable `HAS_DEVELOPER_ID=true` and the secrets `DEVELOPER_ID_P12`, `DEVELOPER_ID_P12_PASSWORD`, `DEVELOPER_ID_NAME`, `NOTARY_APPLE_ID`, `NOTARY_TEAM_ID`, `NOTARY_PASSWORD` exist.
 
-## Update feed (optional)
+## Releases and the update feed
+
+The app checks `https://github.com/eocnd36/UCFix/releases/latest/download/feed.json` (daily, if enabled) and verifies it with the release public key built into `scripts/build-app.sh`.
 
 ```bash
-swift scripts/sign-update.swift keygen                       # keep the private key secret
-UPDATE_FEED_URL=https://example.com/ucfix/feed.json UPDATE_PUBLIC_KEY=<public> UNIVERSAL=1 scripts/build-app.sh
-UCFIX_UPDATE_KEY=<private> swift scripts/sign-update.swift "dist/UC Fix 0.2.0.dmg" 0.2.0 https://example.com/ucfix/UC%20Fix%200.2.0.dmg > feed.json
+swift scripts/sign-update.swift keygen   # once: writes ~/.ucfix/update-signing.key (0600) — never commit it, back it up
+scripts/release.sh                       # build, DMG, sign feed.json, tag, gh release with DMG/sha256/zip/feed.json
 ```
 
-Without `UPDATE_FEED_URL` and `UPDATE_PUBLIC_KEY` the update page says updates are not configured and no network request is made.
+- The release key signs `version + sha256 + minimumOS` together, so an old DMG can't be relabelled as a newer version; the app also never offers a version that isn't strictly newer than itself.
+- `releases/latest` ignores drafts and pre-releases, so only a normal release reaches users. Every latest release must carry `feed.json`; without it apps report "no update information yet".
+- Losing the private key means existing installs can't verify new releases: ship a build with a new public key and tell users to download it manually.
+- `UPDATE_FEED_URL= scripts/build-app.sh` builds without update checking (no network request at all).
+- `UCFix --check-updates` checks the real feed from the command line, and downloads + verifies (then deletes) a newer DMG.
 
 ## Developer flags
 
@@ -55,5 +60,6 @@ Without `UPDATE_FEED_URL` and `UPDATE_PUBLIC_KEY` the update page says updates a
 |---|---|
 | `UCFix --render-pages <dir> [--dark]` | Render every settings tab to PNG (ephemeral identity/config, no Keychain, no Bonjour) |
 | `UCFix --peer-test [seconds] [--interval s]` | Quit the app first. Connects to paired Macs with the real identity: handshake, device info, RTT/jitter, input-source sync round trip (restores the peer's source) |
+| `UCFix --check-updates` | Checks the real GitHub feed; if newer, downloads to a temp file, verifies hash + signature and deletes it. Exit 0 = up to date or verified |
 | `UCFix --selftest-network` | Real loopback TCP test of pairing, ordering, coalescing, RTT, release on disconnect |
 | `UCFix --selftest-tis` | Real Korean/English switching test; restores your current input source |

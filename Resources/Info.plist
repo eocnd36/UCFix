@@ -21,6 +21,7 @@
   <string>UC Fix finds and connects to your other Macs on the local network to sync input sources and, if you enable it, share keyboard and mouse.</string>
   <key>NSBonjourServices</key>            <array><string>_ucfix._tcp</string></array>
   <key>UCFixUpdateFeedURL</key>           <string>__FEED__</string>
+  <key>UCFixReleasesURL</key>             <string>__RELEASES__</string>
   <key>UCFixUpdatePublicKey</key>         <string>__PUBKEY__</string>
 </dict>
 </plist>

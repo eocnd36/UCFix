@@ -60,7 +60,8 @@ public struct AppConfig: Codable, Equatable, Sendable {
     // General
     public var launchAtLogin = false
     public var stutterDiagnostics = true
-    public var updateChecks = false
+    /// Daily check of the signed release feed. Replaces the never-exposed `updateChecks` (saved as false everywhere).
+    public var autoUpdateCheck = true
 
     public init() {}
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.4 — 2026-12-05
+
+- Update check: UC Fix checks the signed `feed.json` of the latest GitHub release once a day (on by default, can be turned off in Settings › General) and shows "Update Available" in the menu bar menu and settings. "Download and Verify…" saves the DMG to Downloads only if it matches the signed hash, then opens it; UC Fix never replaces itself.
+- Security: the update signature now covers version, SHA-256 and minimum macOS together, and only strictly newer versions are offered, so an older signed release can't be passed off as an update. Offline, missing feed, unverifiable feed and "needs newer macOS" are shown as such.
+- `scripts/release.sh` publishes a release with its signed feed; `UCFix --check-updates` checks the live feed from Terminal.
+- Fix: builds with Swift 6.1 again (CI).
+
 ## 0.1.3 — 2026-12-05
 
 - Security: the pairing handshake now commits to each HELLO before revealing it (protocol v2), so a man in the middle can no longer grind its keys to make the 6-digit code match. **0.1.1/0.1.2 Macs can't connect to 0.1.3: update both Macs.** Existing pairings are kept.

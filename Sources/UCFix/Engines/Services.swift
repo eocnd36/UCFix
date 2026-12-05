@@ -248,62 +248,130 @@ enum LoginItem {
 
 // MARK: - Updates
 
-/// Checks a signed JSON feed. Disabled unless the build was configured with a feed URL and release public key
-/// (Info.plist UCFixUpdateFeedURL / UCFixUpdatePublicKey). Never replaces the running app: a verified DMG is opened
-/// for the user, so a failed update can't leave a broken install.
+/// Checks the signed `feed.json` of the latest GitHub release (Info.plist UCFixUpdateFeedURL / UCFixUpdatePublicKey).
+/// Never replaces the running app: a verified DMG is saved to Downloads and opened for the user.
 final class UpdateService: ObservableObject {
-    @Published private(set) var status = ""
-    @Published private(set) var available: UpdateFeed?
-
-    var feedURL: URL? {
-        (Bundle.main.object(forInfoDictionaryKey: "UCFixUpdateFeedURL") as? String).flatMap { $0.isEmpty ? nil : URL(string: $0) }
+    enum State: Equatable {
+        case idle, checking, upToDate, downloading
+        case available(UpdateFeed)
+        case requiresNewerOS(UpdateFeed)
+        case downloaded(UpdateFeed)
+        case failed(String) // localized, user-facing
     }
-    var publicKey: Data? {
-        (Bundle.main.object(forInfoDictionaryKey: "UCFixUpdatePublicKey") as? String).flatMap { Data(base64Encoded: $0) }
+    @Published private(set) var state = State.idle
+    /// Shown next to a still-available update when its download failed, so it can be retried.
+    @Published private(set) var downloadError: String?
+    @Published private(set) var lastChecked: Date? = UserDefaults.standard.object(forKey: "lastUpdateCheck") as? Date
+
+    var available: UpdateFeed? {
+        switch state { case let .available(f), let .downloaded(f): return f; default: return nil }
     }
     var isConfigured: Bool { feedURL != nil && publicKey?.count == 32 }
     static var currentVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0" }
 
-    func check() {
-        guard isConfigured, let url = feedURL else { status = L("Updates are not configured for this build."); return }
-        status = L("Checking…")
-        URLSession.shared.dataTask(with: url) { [weak self] data, _, err in
+    private var feedURL: URL? {
+        (Bundle.main.object(forInfoDictionaryKey: "UCFixUpdateFeedURL") as? String).flatMap { $0.hasPrefix("https://") ? URL(string: $0) : nil }
+    }
+    private var publicKey: Data? {
+        (Bundle.main.object(forInfoDictionaryKey: "UCFixUpdatePublicKey") as? String).flatMap { Data(base64Encoded: $0) }
+    }
+    var releasePage: URL? {
+        guard let f = available, let base = Bundle.main.object(forInfoDictionaryKey: "UCFixReleasesURL") as? String,
+              base.hasPrefix("https://") else { return nil }
+        return URL(string: base + "/tag/v" + f.version) // built from the signed version only
+    }
+
+    /// No cookies, cache or credentials; nothing about the user or this Mac is sent beyond a plain HTTPS GET.
+    private let session: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.requestCachePolicy = .reloadIgnoringLocalCacheData
+        c.timeoutIntervalForRequest = 20
+        c.timeoutIntervalForResource = 600
+        c.httpAdditionalHeaders = ["User-Agent": "UCFix"]
+        return URLSession(configuration: c)
+    }()
+    private var scheduler: NSBackgroundActivityScheduler?
+    static let interval: TimeInterval = 24 * 3600
+
+    /// Daily background check (energy-efficient, coalesced by the system); also checks soon after launch if overdue.
+    func setAutomatic(_ on: Bool) {
+        scheduler?.invalidate(); scheduler = nil
+        guard on, isConfigured else { return }
+        let s = NSBackgroundActivityScheduler(identifier: "app.ucfix.UCFix.update-check")
+        s.repeats = true; s.interval = Self.interval; s.tolerance = 4 * 3600; s.qualityOfService = .utility
+        s.schedule { [weak self] done in
+            DispatchQueue.main.async { self?.checkIfIdle(); done(.finished) }
+        }
+        scheduler = s
+        if (lastChecked.map { Date().timeIntervalSince($0) } ?? .infinity) >= Self.interval {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self] in self?.checkIfIdle() }
+        }
+    }
+
+    func checkIfIdle() {
+        switch state { case .checking, .downloading: return; default: check() }
+    }
+
+    func check(completion: ((State) -> Void)? = nil) {
+        guard isConfigured, let url = feedURL, let key = publicKey else {
+            state = .failed(L("Updates are not configured for this build.")); completion?(state); return
+        }
+        state = .checking
+        session.dataTask(with: url) { [weak self] data, response, err in
+            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let result: State
+            if let err = err as? URLError {
+                result = .failed([.notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotFindHost, .dnsLookupFailed, .cannotConnectToHost]
+                    .contains(err.code) ? L("You're offline or GitHub can't be reached. UC Fix will try again later.") : L("Could not reach the update feed."))
+            } else if code == 404 {
+                result = .failed(L("The latest release has no update information yet."))
+            } else if let data, code == 200 {
+                switch UpdateVerifier.evaluate(feedData: data, currentVersion: Self.currentVersion, osVersion: { let v = ProcessInfo.processInfo.operatingSystemVersion; return OSVersion(v.majorVersion, v.minorVersion, v.patchVersion) }(), publicKey: key) {
+                case let .available(f): result = .available(f)
+                case .upToDate: result = .upToDate
+                case let .requiresNewerOS(f): result = .requiresNewerOS(f)
+                case .invalid: result = .failed(L("Update information could not be verified and was ignored."))
+                }
+            } else {
+                result = .failed(L("Could not reach the update feed."))
+            }
             DispatchQueue.main.async {
                 guard let self else { return }
-                guard let data, err == nil, let feed = try? JSONDecoder().decode(UpdateFeed.self, from: data) else {
-                    self.status = L("Could not reach the update feed."); return
+                if case .failed = result {} else {
+                    self.lastChecked = Date()
+                    UserDefaults.standard.set(self.lastChecked, forKey: "lastUpdateCheck")
                 }
-                if UpdateVerifier.isNewer(feed.version, than: Self.currentVersion) {
-                    self.available = feed
-                    self.status = L("Version {v} is available.", ["v": feed.version])
-                } else {
-                    self.available = nil
-                    self.status = L("UC Fix is up to date.")
-                }
+                // A later failed check doesn't hide an update that was already verified.
+                if case .failed = result, case .available = self.state {} else { self.state = result }
+                completion?(result)
             }
         }.resume()
     }
 
-    func downloadAndOpen() {
-        guard let feed = available, let key = publicKey else { return }
-        status = L("Downloading…")
-        URLSession.shared.downloadTask(with: feed.url) { [weak self] tmp, _, err in
-            var ok = false
+    /// Downloads, verifies against the signed hash, then saves to Downloads and opens it. Nothing is installed.
+    func downloadAndOpen(open: Bool = true, completion: ((State) -> Void)? = nil) {
+        guard let feed = available, let key = publicKey, state != .downloading else { return }
+        downloadError = nil
+        state = .downloading
+        session.downloadTask(with: feed.url) { [weak self] tmp, response, err in
             var dest: URL?
-            if let tmp, err == nil, let digest = try? FileDigest.sha256(of: tmp), UpdateVerifier.verify(fileDigest: digest, feed: feed, publicKey: key) {
-                let d = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0].appendingPathComponent("UC Fix \(feed.version).dmg")
+            if let tmp, err == nil, (response as? HTTPURLResponse)?.statusCode == 200,
+               let digest = try? FileDigest.sha256(of: tmp), UpdateVerifier.verify(fileDigest: digest, feed: feed, publicKey: key) {
+                let dir = open ? FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0] : FileManager.default.temporaryDirectory
+                let d = dir.appendingPathComponent("UC Fix \(feed.version).dmg")
                 try? FileManager.default.removeItem(at: d)
-                ok = (try? FileManager.default.moveItem(at: tmp, to: d)) != nil
-                dest = d
+                if (try? FileManager.default.moveItem(at: tmp, to: d)) != nil { dest = d }
             }
             DispatchQueue.main.async {
                 guard let self else { return }
-                if ok, let dest {
-                    self.status = L("Verified. Open the disk image and replace the app to finish.")
-                    NSWorkspace.shared.open(dest)
+                if let dest {
+                    self.state = .downloaded(feed)
+                    if open { NSWorkspace.shared.open(dest) } else { try? FileManager.default.removeItem(at: dest) }
                 } else {
-                    self.status = L("Download failed verification and was discarded. Your current version is unchanged.")
+                    self.state = .available(feed) // still on offer: the user can retry
+                    self.downloadError = L("Download failed verification and was discarded. Your current version is unchanged.")
                 }
+                completion?(self.state)
             }
         }.resume()
     }

@@ -25,7 +25,8 @@
 - Korean IME composition: switching input source while a syllable is being composed commits/drops it the same way the macOS menu does; UC Fix does not buffer or re-type keys.
 - The "Use Caps Lock to switch to and from ABC" system setting can't be read reliably. UC Fix detects it from behavior (macOS switching back right after a Caps Lock press), keeps its own choice and shows UCF-301; the input source may flicker for a few ms until the setting is turned off.
 - Without a Developer ID (Team ID), the Keychain asks once after every new build/update (its partition list is per build hash). Builds signed with the local certificate keep Accessibility/Input Monitoring; ad-hoc builds lose those too. A pending Keychain prompt no longer blocks the app, but paired Macs connect only after it is allowed.
-- No live update feed is configured: update checking is disabled in this build. Before enabling it, the signature must also cover the feed's version (today it covers only the DMG hash, so a feed could offer an older signed DMG as "newer").
+- Updates are announced, not installed: the verified DMG opens and the user replaces the app (by design). Apps 0.1.3 and older have no update check and must be updated manually once.
+- The update check trusts GitHub to serve the latest release; GitHub can withhold an update (freeze) but can't make the app accept an unsigned, altered or older one.
 - The LayoutEditor shows nothing for a Mac with no active display (e.g. headless or display asleep), with a message saying so.
 
 ## Environment limits for this build

@@ -1,3 +1,15 @@
+"Check for updates automatically" = "자동으로 업데이트 확인";
+"Download and Verify…" = "다운로드 및 검증…";
+"Release Notes" = "릴리스 노트";
+"Once a day UC Fix downloads a small signed file from the project's GitHub releases. Nothing about you or this Mac is sent. UC Fix never replaces itself: a verified disk image opens, and you drag the new app to Applications." = "UC Fix는 하루에 한 번 프로젝트의 GitHub 릴리스에서 서명된 작은 파일을 받아 확인합니다. 사용자나 이 Mac에 대한 정보는 보내지 않습니다. UC Fix는 스스로를 교체하지 않습니다. 검증된 디스크 이미지가 열리면 새 앱을 응용 프로그램 폴더로 드래그하세요.";
+"Software Update" = "소프트웨어 업데이트";
+"Last checked {date}" = "마지막 확인: {date}";
+"Version {v} needs macOS {os} or later." = "버전 {v}은(는) macOS {os} 이상이 필요합니다.";
+"You're offline or GitHub can't be reached. UC Fix will try again later." = "오프라인이거나 GitHub에 연결할 수 없습니다. 나중에 다시 확인합니다.";
+"The latest release has no update information yet." = "최신 릴리스에 아직 업데이트 정보가 없습니다.";
+"Update information could not be verified and was ignored." = "업데이트 정보를 검증할 수 없어 무시했습니다.";
+"Update Available: Version {v}…" = "업데이트 있음: 버전 {v}…";
+"Check for Updates…" = "업데이트 확인…";
 "Starting… (waiting for Keychain access)" = "시작 중… (키체인 접근 대기)";
 "Keychain access wasn't allowed, so paired Macs are unavailable. Quit and reopen UC Fix, then choose “Always Allow”." = "키체인 접근이 허용되지 않아 페어링된 Mac에 연결할 수 없습니다. UC Fix를 종료했다가 다시 열고 “항상 허용”을 선택하세요.";
 "Everything UC Fix needs is allowed" = "UC Fix에 필요한 권한이 모두 허용됨";
@@ -369,7 +381,7 @@
 "Turn off “Use Caps Lock to switch to and from ABC” in Keyboard settings so macOS doesn't switch twice." = "macOS가 한 번 더 전환하지 않도록 키보드 설정에서 “Caps Lock 키로 ABC 입력 소스 전환”을 끄세요.";
 "UC Fix is paused" = "UC Fix 일시 중지됨";
 "UC Fix shares the keyboard and mouse itself, encrypted, instead of Universal Control." = "Universal Control 대신 UC Fix가 키보드와 마우스를 암호화해 직접 공유합니다.";
-"Unofficial, not affiliated with Apple. Works only on your local network: no accounts, analytics or internet services. What you type is never recorded." = "Apple과 관계없는 비공식 앱입니다. 로컬 네트워크에서만 작동하며 계정·분석·인터넷 서비스를 쓰지 않습니다. 입력한 내용은 기록하지 않습니다.";
+"Unofficial, not affiliated with Apple. Works on your local network; the only internet request is the optional daily update check. No accounts or analytics. What you type is never recorded." = "Apple과 관계없는 비공식 앱입니다. 로컬 네트워크에서 작동하며, 인터넷 요청은 선택 사항인 하루 한 번의 업데이트 확인뿐입니다. 계정·분석은 없습니다. 입력한 내용은 기록하지 않습니다.";
 "Works in Enhanced or Independent mode." = "향상 또는 독립 모드에서 작동합니다.";
 "Your Macs" = "내 Mac";
 "channel {c}" = "채널 {c}";

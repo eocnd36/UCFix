@@ -144,7 +144,7 @@ Status values: **Implemented & Verified** (V) · **Implemented & Unverified** (U
 | DIA-01..15 | Diagnostics checks, graphs, history, export, redaction, 3-way classification | V (logic/render) / P (graphs: RTT/CPU sparklines, no jitter graph) | | |
 | UPD-01 | Login item | U | `LoginItem` | |
 | UPD-02 | Settings persistence, export/import, migration | V (migration test) / U (panels) | | |
-| UPD-03 | Update check + verification + safe failure | V (verifier) / ENV (no feed) | `UpdateService` | disabled without feed |
+| UPD-03 | Update check + verification + safe failure | V | `UpdateService`, `UpdateVerifier` | unit tests (rollback, relabel, OS gate, tamper) + `--check-updates` against the real GitHub feed |
 | DST-01 | Universal .app + .dmg + checksum | V | dist/ | |
 | DST-02 | Developer ID signing + notarization | ENV | scripts/notarize.sh, CI job | no certificate/Xcode |
 | TST-UI | XCUITest | ENV | Replaced by offscreen page rendering | no Xcode |

@@ -259,15 +259,9 @@ struct GeneralTab: View {
                 Toggle("Pause UC Fix", isOn: $model.config.paused)
             }
 
+            UpdateSection()
+
             Section {
-                ValueRow(title: "Version", value: UpdateService.currentVersion)
-                if updates.isConfigured {
-                    HStack {
-                        Button("Check for Updates") { updates.check() }
-                        if updates.available != nil { Button("Download and Verify") { updates.downloadAndOpen() } }
-                    }
-                    if !updates.status.isEmpty { Text(updates.status).font(.callout).foregroundColor(.secondary) }
-                }
                 HStack {
                     Button("Export Settings…") { exportSettings() }
                     Button("Import Settings…") { importSettings() }
@@ -276,7 +270,7 @@ struct GeneralTab: View {
             } header: {
                 Text("About")
             } footer: {
-                Text("Unofficial, not affiliated with Apple. Works only on your local network: no accounts, analytics or internet services. What you type is never recorded.")
+                Text("Unofficial, not affiliated with Apple. Works on your local network; the only internet request is the optional daily update check. No accounts or analytics. What you type is never recorded.")
                     .footnote()
             }
         }
@@ -644,5 +638,64 @@ struct FindingRow: View {
     private var color: Color { finding.severity == .problem ? .red : finding.severity == .warning ? .orange : .secondary }
     private var certainty: String {
         switch finding.certainty { case .confirmed: return L("Confirmed"); case .likely: return L("Likely"); case .needsCheck: return L("Check") }
+    }
+}
+
+/// Software update: status, one primary action, and what the check does. Nothing is installed automatically.
+struct UpdateSection: View {
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var updates: UpdateService
+
+    var body: some View {
+        Section {
+            ValueRow(title: "Version", value: UpdateService.currentVersion)
+            if updates.isConfigured {
+                Toggle("Check for updates automatically", isOn: $model.config.autoUpdateCheck)
+                status
+                HStack {
+                    switch updates.state {
+                    case .available:
+                        Button("Download and Verify…") { updates.downloadAndOpen() }.keyboardShortcut(.defaultAction)
+                        if let page = updates.releasePage { Button("Release Notes") { NSWorkspace.shared.open(page) } }
+                    case .downloaded:
+                        if let page = updates.releasePage { Button("Release Notes") { NSWorkspace.shared.open(page) } }
+                    default:
+                        Button("Check Now") { updates.checkIfIdle() }.disabled(updates.state == .checking || updates.state == .downloading)
+                    }
+                }
+                Text("Once a day UC Fix downloads a small signed file from the project's GitHub releases. Nothing about you or this Mac is sent. UC Fix never replaces itself: a verified disk image opens, and you drag the new app to Applications.")
+                    .footnote()
+            } else {
+                Text("Updates are not configured for this build.").footnote()
+            }
+        } header: { Text("Software Update") }
+    }
+
+    @ViewBuilder private var status: some View {
+        switch updates.state {
+        case .idle:
+            if let d = updates.lastChecked { label("checkmark.circle", .secondary, L("Last checked {date}", ["date": Self.format(d)])) }
+        case .checking: label("arrow.triangle.2.circlepath", .secondary, L("Checking…"))
+        case .upToDate: label("checkmark.circle.fill", .green, L("UC Fix is up to date."))
+        case let .available(f):
+            label("arrow.down.circle.fill", .accentColor, L("Version {v} is available.", ["v": f.version]))
+            if let e = updates.downloadError { label("exclamationmark.triangle.fill", .orange, e) }
+        case let .requiresNewerOS(f):
+            label("exclamationmark.triangle.fill", .orange, L("Version {v} needs macOS {os} or later.", ["v": f.version, "os": f.minimumOS]))
+        case .downloading: label("arrow.down.circle", .secondary, L("Downloading…"))
+        case .downloaded: label("checkmark.seal.fill", .green, L("Verified. Open the disk image and replace the app to finish."))
+        case let .failed(msg): label("exclamationmark.triangle.fill", .orange, msg)
+        }
+    }
+
+    private func label(_ symbol: String, _ color: Color, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: symbol).foregroundColor(color).accessibilityHidden(true)
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    static func format(_ d: Date) -> String {
+        let f = DateFormatter(); f.dateStyle = .medium; f.timeStyle = .short; return f.string(from: d)
     }
 }

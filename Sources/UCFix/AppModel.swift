@@ -167,7 +167,7 @@ final class AppModel: ObservableObject {
         apply(old: nil)
         scheduleSampling()
         sample()
-        if config.updateChecks { updates.check() }
+        updates.setAutomatic(config.autoUpdateCheck && !ephemeral)
         EventLog.shared.add("general", "UC Fix started (\(SystemMonitor.osVersion), \(SystemMonitor.architecture))")
     }
 
@@ -206,6 +206,7 @@ final class AppModel: ObservableObject {
         peerManager.peerTimeout = c.peerTimeout
         peerManager.autoReconnect = c.autoReconnect
         if old?.clipboardSync != c.clipboardSync { clipboard.setEnabled(c.clipboardSync) }
+        if let old, old.autoUpdateCheck != c.autoUpdateCheck { updates.setAutomatic(c.autoUpdateCheck && !ephemeral) }
         if old?.mode != c.mode || old?.stutterDiagnostics != c.stutterDiagnostics || old?.paused != c.paused
             || old?.scroll.enabled != c.scroll.enabled || old == nil {
             if c.mode != .independent || c.paused { pipeline.endControl(reason: "mode change"); injector.end(reason: "mode change") }

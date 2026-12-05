@@ -3,10 +3,14 @@
 #   scripts/build-app.sh                 # this Mac's architecture
 #   UNIVERSAL=1 scripts/build-app.sh     # arm64 + x86_64 (Universal Binary)
 #   SIGN_ID="Developer ID Application: …" scripts/build-app.sh   # Developer ID + hardened runtime (else ad-hoc)
-# Optional update feed: UPDATE_FEED_URL=https://…/feed.json UPDATE_PUBLIC_KEY=<base64 Ed25519 raw key>
+# Update check: defaults to this repo's latest GitHub release feed and its release public key (public, safe to commit).
+#   UPDATE_FEED_URL= scripts/build-app.sh   # empty: a build with update checking disabled
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+REPO_URL="${REPO_URL:-https://github.com/eocnd36/UCFix}"
+UPDATE_FEED_URL="${UPDATE_FEED_URL-$REPO_URL/releases/latest/download/feed.json}"
+UPDATE_PUBLIC_KEY="${UPDATE_PUBLIC_KEY-zMbaDM+Kwh7WCUkQ1jGfOpDtfgxnL8sMNSM8qZsk1Fs=}"
 APP_NAME="UC Fix"
 PRODUCT="UCFix"
 BUNDLE_ID="${BUNDLE_ID:-app.ucfix.UCFix}"
@@ -37,7 +41,7 @@ cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 cp -R Resources/en.lproj Resources/ko.lproj "$APP/Contents/Resources/"
 
 sed -e "s|__VERSION__|$VERSION|g" -e "s|__BUILD__|$BUILD|g" -e "s|__BUNDLE_ID__|$BUNDLE_ID|g" \
-    -e "s|__FEED__|${UPDATE_FEED_URL:-}|g" -e "s|__PUBKEY__|${UPDATE_PUBLIC_KEY:-}|g" \
+    -e "s|__FEED__|${UPDATE_FEED_URL:-}|g" -e "s|__PUBKEY__|${UPDATE_PUBLIC_KEY:-}|g" -e "s|__RELEASES__|$REPO_URL/releases|g" \
     Resources/Info.plist > "$APP/Contents/Info.plist"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 

@@ -82,6 +82,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         info(statusLine())
         if let s = m.currentSource { info(L("Input source: {name}", ["name": s.name])) }
         menu.addItem(.separator())
+        if let f = m.updates.available {
+            let i = NSMenuItem(title: L("Update Available: Version {v}…", ["v": f.version]), action: #selector(openUpdates), keyEquivalent: "")
+            i.target = self
+            i.image = NSImage(systemSymbolName: "arrow.down.circle.fill", accessibilityDescription: nil)
+            menu.addItem(i)
+            menu.addItem(.separator())
+        }
 
         let modes = NSMenuItem(title: L("Mode"), action: nil, keyEquivalent: "")
         let sub = NSMenu()
@@ -98,9 +105,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item(L("Release All Input"), #selector(emergency), "\u{1b}", mods: [.control, .option, .command])
         item(L("Reconnect"), #selector(reconnect))
         menu.addItem(.separator())
+        if m.updates.isConfigured, m.updates.available == nil { item(L("Check for Updates…"), #selector(checkUpdates)) }
         item(L("Settings…"), #selector(openSettingsAction), ",")
         item(L("Quit UC Fix"), #selector(quit), "q")
     }
+
+    @objc private func openUpdates() { openSettings(tab: .general) }
+    @objc private func checkUpdates() { model.updates.checkIfIdle(); openSettings(tab: .general) }
 
     private func statusLine() -> String {
         let m: AppModel = model
@@ -183,6 +194,29 @@ if let i = args.firstIndex(of: "--check-permissions"), i + 1 < args.count {
 }
 if args.contains("--selftest-tis") { _ = NSApplication.shared; exit(SelfTest.inputSources()) }
 if args.contains("--selftest-network") { _ = NSApplication.shared; exit(SelfTest.network()) }
+/// `UCFix --check-updates`: real check against the built-in feed; if newer, downloads to a temp file, verifies and deletes it.
+if args.contains("--check-updates") {
+    _ = NSApplication.shared
+    let u = UpdateService()
+    var done = false, rc: Int32 = 1
+    func describe(_ s: UpdateService.State) -> String {
+        switch s {
+        case let .available(f): return "available \(f.version) (signature ok)"
+        case let .downloaded(f): return "downloaded \(f.version): hash + signature verified"
+        case let .requiresNewerOS(f): return "\(f.version) requires macOS \(f.minimumOS)"
+        case let .failed(m): return "failed: \(m)"
+        default: return "\(s)"
+        }
+    }
+    print("current \(UpdateService.currentVersion)")
+    u.check { s in
+        print(describe(s))
+        guard case .available = s else { rc = s == .upToDate ? 0 : 1; done = true; return }
+        u.downloadAndOpen(open: false) { s in print(describe(s)); if case .downloaded = s { rc = 0 }; done = true }
+    }
+    while !done { RunLoop.main.run(until: Date().addingTimeInterval(0.1)) }
+    exit(rc)
+}
 if let i = args.firstIndex(of: "--peer-test") {
     _ = NSApplication.shared
     let interval = args.firstIndex(of: "--interval").flatMap { $0 + 1 < args.count ? Double(args[$0 + 1]) : nil } ?? 1

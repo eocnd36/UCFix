@@ -220,15 +220,35 @@ let laptopPlusExternal = laptop + [WireRect(x: 1512, y: 0, width: 2560, height: 
 }
 
 @Test func updateVerificationNeedsHashAndSignature() {
-    let key = Curve25519.Signing.PrivateKey()
+    let key = Curve25519.Signing.PrivateKey(), pub = key.publicKey.rawRepresentation
     let digest = Data(SHA256.hash(data: Data("dmg".utf8)))
     let hex = digest.map { String(format: "%02x", $0) }.joined()
-    let feed = UpdateFeed(version: "1.1.0", url: URL(string: "https://example.invalid/u.dmg")!, sha256: hex,
-                          signature: try! key.signature(for: digest).base64EncodedString(), minimumOS: nil, notes: nil)
-    check(UpdateVerifier.verify(fileDigest: digest, feed: feed, publicKey: key.publicKey.rawRepresentation))
-    check(!UpdateVerifier.verify(fileDigest: Data(repeating: 0, count: 32), feed: feed, publicKey: key.publicKey.rawRepresentation))
-    check(!UpdateVerifier.verify(fileDigest: digest, feed: feed, publicKey: Curve25519.Signing.PrivateKey().publicKey.rawRepresentation))
+    func feed(_ v: String, minOS: String = "12.4", url: String = "https://example.invalid/u.dmg", signedVersion: String? = nil) -> UpdateFeed {
+        let sig = try! key.signature(for: UpdateVerifier.signedMessage(version: signedVersion ?? v, sha256: hex, minimumOS: minOS))
+        return UpdateFeed(version: v, url: URL(string: url)!, sha256: hex, minimumOS: minOS, signature: sig.base64EncodedString())
+    }
+    func eval(_ f: UpdateFeed, current: String = "1.0.0", os: OSVersion = OSVersion(15)) -> UpdateCheckResult {
+        UpdateVerifier.evaluate(feedData: try! JSONEncoder().encode(f), currentVersion: current, osVersion: os, publicKey: pub)
+    }
+    let f = feed("1.1.0")
+    check(UpdateVerifier.verify(fileDigest: digest, feed: f, publicKey: pub))
+    check(!UpdateVerifier.verify(fileDigest: Data(repeating: 0, count: 32), feed: f, publicKey: pub))
+    check(!UpdateVerifier.verify(fileDigest: digest, feed: f, publicKey: Curve25519.Signing.PrivateKey().publicKey.rawRepresentation))
     check(UpdateVerifier.isNewer("1.10.0", than: "1.9.3") && !UpdateVerifier.isNewer("1.0.0", than: "1.0.0"))
+    check(!UpdateVerifier.isNewer("2.0.0-beta", than: "1.0.0") && !UpdateVerifier.isNewer("9", than: "1.0.0"))
+
+    check(eval(f) == .available(f))
+    check(eval(f, current: "1.1.0") == .upToDate)                        // already latest
+    check(eval(feed("0.9.0")) == .upToDate)                              // rollback: an older signed release is never offered
+    check(eval(feed("9.0.0", signedVersion: "0.9.0")) == .invalid("signature")) // old signature relabelled as newer
+    var swapped = f; swapped.minimumOS = "11.0"                          // minimum OS is signed too
+    check(eval(swapped) == .invalid("signature"))
+    let needsNewOS = feed("1.1.0", minOS: "16.0")                       // (Ed25519 signatures here are randomized)
+    check(eval(needsNewOS) == .requiresNewerOS(needsNewOS))
+    check(eval(feed("1.1.0", url: "http://example.invalid/u.dmg")) == .invalid("fields"))
+    var unsigned = f; unsigned.signature = ""
+    check(eval(unsigned) == .invalid("signature"))
+    check(UpdateVerifier.evaluate(feedData: Data("<html>".utf8), currentVersion: "1.0.0", osVersion: OSVersion(15), publicKey: pub) == .invalid("unreadable"))
 }
 
 @Test func diagnosticsSeparateFactsFromLikelyCauses() {
