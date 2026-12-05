@@ -171,3 +171,18 @@ final class Pair {
     check(tracker.releaseAll() == [.key(code: 0, down: false, flags: 0, isRepeat: false)])
     check(tracker.isIdle)
 }
+
+@Test func helloMustMatchItsCommitment() throws {
+    // Without the commitment a man in the middle could choose its HELLO after seeing both sides' and grind the SAS.
+    func session(_ r: SecureSession.Role) -> SecureSession {
+        SecureSession(role: r, identity: DeviceIdentity(), name: "X", capabilities: [], allowPairing: true, isTrusted: { _ in false })
+    }
+    let a = session(.initiator), b = session(.responder), c = session(.initiator)
+    let commitB = b.start()[0]
+    _ = a.start(); _ = c.start()
+    var helloA = Data()
+    for case let .send(d) in try a.receive(commitB) { helloA = d }   // a reveals its HELLO after b's commit
+    check(!helloA.isEmpty)
+    _ = try c.receive(commitB)                                       // c holds b's commitment…
+    #expect(throws: SessionError.self) { try c.receive(helloA) }     // …so a HELLO from anyone else is rejected
+}

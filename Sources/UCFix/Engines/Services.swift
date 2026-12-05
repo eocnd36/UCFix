@@ -48,7 +48,7 @@ final class ClipboardService {
     }
 
     func receive(_ p: ClipboardPayload) {
-        guard timer != nil, sync.incoming(p) else { return }
+        guard timer != nil, let p = sync.incoming(p) else { return }
         let pb = NSPasteboard.general
         pb.clearContents()
         for i in p.items { pb.setData(i.data, forType: NSPasteboard.PasteboardType(i.type)) }

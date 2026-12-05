@@ -171,7 +171,9 @@ let laptopPlusExternal = laptop + [WireRect(x: 1512, y: 0, width: 2560, height: 
     let sent = a.outgoing(p)!
     check(sent.items.count == 1)                                 // unknown types filtered
     check(a.outgoing(p) == nil)                                  // unchanged -> not resent
-    check(b.incoming(sent))
+    check(b.incoming(sent) != nil)
+    check(b.incoming(p) == nil)                                  // same content again, unknown type dropped
+    var c = ClipboardSync(); check(c.incoming(ClipboardPayload(items: [("com.secret.type", Data([1]))])) == nil) // peer can't write other types
     check(b.outgoing(sent) == nil)                               // B doesn't echo it back to A
     let huge = ClipboardPayload(items: [("public.png", Data(count: MessageCodec.maxClipboardBytes + 1))])
     check(a.outgoing(huge) == nil && a.skippedTooLarge == 1)

@@ -28,11 +28,14 @@ public struct ClipboardSync: Sendable {
     }
 
     /// Decide whether a received payload should be written to the local pasteboard.
-    public mutating func incoming(_ p: ClipboardPayload) -> Bool {
-        let h = Self.hash(p)
-        guard h != lastHash else { return false }
+    /// Returns what may be written to the pasteboard: a peer gets the same type allow-list as outgoing data.
+    public mutating func incoming(_ p: ClipboardPayload) -> ClipboardPayload? {
+        let filtered = ClipboardPayload(items: p.items.filter { Self.allowedTypes.contains($0.type) && !$0.data.isEmpty })
+        guard !filtered.items.isEmpty else { return nil }
+        let h = Self.hash(filtered)
+        guard h != lastHash else { return nil }
         lastHash = h // so the pasteboard change we're about to cause isn't echoed back
-        return true
+        return filtered
     }
 }
 

@@ -17,13 +17,13 @@ A menu bar utility for macOS 12.4+ (Universal: Apple Silicon + Intel) that fixes
 
 How the cross-Mac Caps Lock fix works: apps can't tell which Mac Universal Control is driving. So the Mac with the keyboard picks an explicit target (Korean or English) and **every paired Mac selects exactly that source**. No guessing, and a duplicated message can't flip it back.
 
-## Status (0.1.2)
+## Status (0.1.3)
 
-Built on a Mac mini (macOS 26.5.1, Apple silicon) and run against a paired **iMac (macOS 12.7.6, Intel)**: encrypted pairing, discovery and link measurements between them are verified. Also verified: 44 unit/protocol tests, real input-source switching (20/20, median ~1.5 ms), real encrypted networking over loopback, all settings tabs rendered (light/dark, Korean), idle CPU 0.60 %, memory 18 MB, Caps Lock Korean/English switching with a physical key press on the Mac mini. **Not yet verified:** input-source sync and Independent-mode input between two Macs, Caps Lock on the iMac with 0.1.2, macOS 13–15. The DMG is ad-hoc signed and not notarized. Details: [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md), [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md).
+Built on a Mac mini (macOS 26.5.1, Apple silicon) and run against a paired **iMac (macOS 12.7.6, Intel)**: encrypted pairing, discovery and link measurements between them are verified. Also verified: 44 unit/protocol tests, real input-source switching (20/20, median ~1.5 ms), real encrypted networking over loopback, all settings tabs rendered (light/dark, Korean), idle CPU 0.60 %, memory 18 MB, Caps Lock Korean/English switching with a physical key press on the Mac mini. **Not yet verified:** input-source sync and Independent-mode input between two Macs, Caps Lock on the iMac with 0.1.3, macOS 13–15. The DMG is ad-hoc signed and not notarized. Details: [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md), [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md).
 
 ## Install / use
 
-Open `dist/UC Fix 0.1.2.dmg`, drag the app to Applications, Control-click › Open the first time. Then follow [docs/USER_GUIDE_KO.md](docs/USER_GUIDE_KO.md) (한국어) or [docs/USER_GUIDE_EN.md](docs/USER_GUIDE_EN.md).
+Open `dist/UC Fix 0.1.3.dmg`, drag the app to Applications, Control-click › Open the first time. Then follow [docs/USER_GUIDE_KO.md](docs/USER_GUIDE_KO.md) (한국어) or [docs/USER_GUIDE_EN.md](docs/USER_GUIDE_EN.md).
 
 Emergency release: **⌃⌥⌘⎋** (Enhanced mode: needs Input Monitoring) or menu › Release All Input.
 

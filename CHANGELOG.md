@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3 — 2026-12-05
+
+- Security: the pairing handshake now commits to each HELLO before revealing it (protocol v2), so a man in the middle can no longer grind its keys to make the 6-digit code match. **0.1.1/0.1.2 Macs can't connect to 0.1.3: update both Macs.** Existing pairings are kept.
+- Security: clipboard data received from a peer is filtered to the same type allow-list as outgoing data.
+
 ## 0.1.2 — 2026-12-05
 
 - Fix: Caps Lock Korean/English switching on a Mac with macOS's own “Use Caps Lock to switch to and from ABC” on (the default). UC Fix switched on key-down and macOS switched back on key-up, so nothing changed and the reverted source was broadcast to the other Mac. Now, until 0.5 s after Caps Lock is released, a change away from UC Fix's target is reverted once and not broadcast; the same applies to a target received from a peer during a Caps Lock press arriving through Universal Control. When it happens, diagnostics show UCF-301 and the event history says so. Verified on the Mac mini (macOS 26.5.1) with a real key press.

@@ -15,13 +15,14 @@ Implementation: `Sources/UCFixCore/{Wire,Message,SecureSession}.swift`, `Sources
 
 | Type | Name | Body |
 |---|---|---|
+| 0x04 | COMMIT | SHA-256 of this side's HELLO (32 B), sent first |
 | 0x01 | HELLO | JSON `{minVersion, maxVersion, name, identityKey (Ed25519 raw 32 B), ephemeralKey (X25519 raw 32 B), nonce (32 B), capabilities}` (< 8 KiB) |
 | 0x02 | AUTH | Ed25519 signature (64 B) |
 | 0x03 | RECORD | ChaCha20-Poly1305 ciphertext ‖ 16 B tag |
 
 ## Handshake
 
-Both sides send HELLO on connect.
+Both sides send COMMIT on connect and send HELLO only after the peer's COMMIT arrived; a HELLO must hash to the peer's COMMIT. This stops a man in the middle from picking its keys after seeing both HELLOs to make the 6-digit SAS collide (protocol v2; v1 peers are refused).
 
 ```
 T      = SHA256("UCFix-handshake-v1" ‖ lp(initiatorHello) ‖ lp(responderHello))   lp = u32 length prefix
