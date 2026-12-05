@@ -13,11 +13,11 @@ struct LayoutEditor: View {
             let bounds = world.devices.compactMap(\.worldBounds)
             let minX = bounds.map(\.minX).min() ?? 0, minY = bounds.map(\.minY).min() ?? 0
             let maxX = bounds.map(\.maxX).max() ?? 1, maxY = bounds.map(\.maxY).max() ?? 1
-            let pad = 0.25
+            let pad: CGFloat = 0.25
             let w = (maxX - minX) * (1 + 2 * pad), h = (maxY - minY) * (1 + 2 * pad)
             let scale = min(geo.size.width / max(w, 1), geo.size.height / max(h, 1))
-            let ox = (geo.size.width - (maxX - minX) * scale) / 2 - minX * scale
-            let oy = (geo.size.height - (maxY - minY) * scale) / 2 - minY * scale
+            let ox: CGFloat = (geo.size.width - (maxX - minX) * scale) / 2 - minX * scale
+            let oy: CGFloat = (geo.size.height - (maxY - minY) * scale) / 2 - minY * scale
 
             ZStack(alignment: .topLeading) {
                 RoundedRectangle(cornerRadius: 8).fill(Color(NSColor.underPageBackgroundColor))
