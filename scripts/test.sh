@@ -8,8 +8,8 @@ SWIFTPM="${SWIFTPM:-scripts/swiftpm.sh}"
 OUT="${OUT:-.build/test-artifacts}"; mkdir -p "$OUT"
 
 echo "▸ Unit + protocol tests (UCFixCore)"
-$SWIFTPM test 2>&1 | tee "$OUT/unit.log" | grep -E "✘|BENCH|Test run"
-grep -q "Test run with .* passed" "$OUT/unit.log"
+$SWIFTPM test 2>&1 | tee "$OUT/unit.log" | grep -E "✘|BENCH|Test run" || true
+grep -q "Test run with .* passed" "$OUT/unit.log" || { grep -E "error:" "$OUT/unit.log" | head -20; tail -20 "$OUT/unit.log"; exit 1; }
 
 echo "▸ Localization coverage"
 python3 scripts/l10n-keys.py | tail -1
