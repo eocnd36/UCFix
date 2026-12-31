@@ -5,7 +5,7 @@ Implementation: `Sources/UCFixCore/{Wire,Message,SecureSession}.swift`, `Sources
 ## Transport
 
 - TCP over Wi-Fi/Ethernet, Nagle disabled, keepalive 5 s, connection timeout 5 s, `includePeerToPeer = false`, service class interactive.
-- Discovery: Bonjour `_ucfix._tcp`, TXT `id=<deviceID>`. Manual `host:port` also supported.
+- Discovery: Bonjour `_ucfix._tcp`, TXT `id=<deviceID>`, on the local network and over AWDL (peer-to-peer Wi-Fi, 0.1.6+). Manual `host:port` also supported.
 - Inbound connections from non-local addresses are refused (allowed: 10/8, 172.16/12, 192.168/16, 169.254/16, 100.64/10, loopback, IPv6 link-local and ULA, IPv4-mapped equivalents).
 - Single link per peer: if two links to one peer establish, the one dialed by the lower device ID is kept. Auto-dial is done by the lower device ID.
 

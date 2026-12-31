@@ -69,7 +69,7 @@ Times between Macs on the Diagnostics tab are **UC Fix's own link**, not Apple U
 |---|---|
 | Caps Lock doesn't switch | Input Monitoring granted? Mode Enhanced/Independent? Policy not "macOS default"? |
 | Switches twice | Turn off the macOS Caps Lock ABC setting; quit other switchers (e.g. FOCD) |
-| Other Mac not found | Same network; allow UC Fix under Privacy & Security › Local Network; pause VPN; connect by address |
+| Other Mac not found | UC Fix 0.1.6+ open on both, Wi-Fi on (no shared network needed); allow UC Fix under Privacy & Security › Local Network; pause VPN; connect by address |
 | Keys typed twice in Independent mode | Universal Control is still on |
 | Permissions lost after an update | Ad-hoc build limitation: remove UC Fix from the permission lists and allow again |
 | Universal Control itself drops | Toggle it in Display settings, toggle Wi-Fi/Bluetooth on both Macs, check same Apple Account and Handoff, sign out/in |

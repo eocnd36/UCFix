@@ -24,7 +24,7 @@ Status values: **Implemented & Verified** (V) · **Implemented & Unverified** (U
 | ID | Problem | Status | Where / how | Notes |
 |---|---|---|---|---|
 | PTR-01 | Pointer move latency | P | Independent transport; diagnostics (RTT, jitter, freezes) | UC's own latency unreadable (OS) |
-| PTR-02..05 | Periodic stutter, momentary stop, freezing, teleport | P | `StutterDetector` (gap + jump), correlation in `DiagnosticAnalyzer` | Diagnosis only for UC; Independent mode avoids AWDL for its link |
+| PTR-02..05 | Periodic stutter, momentary stop, freezing, teleport | P | `StutterDetector` (gap + jump), correlation in `DiagnosticAnalyzer` | Diagnosis only for UC; own link may use AWDL since 0.1.6 |
 | PTR-06 | Irregular movement | P | Linear pointer profile, no smoothing | |
 | PTR-07 | Lost mouse input | U | Ordered TCP; buttons never merged | |
 | PTR-08/09 | Click latency / missed clicks | U | Buttons flush pending move, ordered | |
@@ -78,7 +78,7 @@ Status values: **Implemented & Verified** (V) · **Implemented & Unverified** (U
 | NET-10 | VPN | P | Detection (UCF-504), manual address | |
 | NET-11 | Firewall | P | Listener state shown; guidance | |
 | NET-12/13 | Bluetooth / Wi-Fi channel interference | P | 2.4 GHz and DFS findings | |
-| NET-14 | AWDL latency | P | awdl0 state, freeze correlation; own link avoids P2P | Never modified (by requirement) |
+| NET-14 | AWDL latency | P | awdl0 state, freeze correlation; own link may use P2P since 0.1.6 | Never modified (by requirement) |
 | NET-15 | Arrangement reset | P | Independent arrangement persisted in config | UC arrangement OS |
 | NET-16 | Not recovering until reboot | P | Recovery guide | UC OS |
 | NET-17 | Degraded after OS update | P | Compatibility checks per peer | |

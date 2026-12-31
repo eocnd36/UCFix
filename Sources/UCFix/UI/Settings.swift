@@ -413,7 +413,8 @@ struct AddMacSheet: View {
             GroupBox {
                 VStack(alignment: .leading, spacing: 8) {
                     if candidates.isEmpty {
-                        HStack { ProgressView().controlSize(.small); Text("Looking for Macs on this network…").foregroundColor(.secondary) }
+                        HStack { ProgressView().controlSize(.small); Text("Looking for Macs nearby…").foregroundColor(.secondary) }
+                        Text("Not showing up? Open UC Fix 0.1.6 or later on the other Mac and keep Wi-Fi on for both.").footnote()
                     }
                     ForEach(candidates) { d in
                         HStack {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.6 — 2026-12-31
+
+- Fix: Macs that work with Universal Control but don't see each other on the local network never appeared in Add Mac. UC Fix now also uses peer-to-peer Wi-Fi (AWDL), as Universal Control does. **Both Macs need 0.1.6.**
+- Add Mac says what to check when no Mac appears.
+
 ## 0.1.5 — 2026-12-31
 
 - Fix: Caps Lock Korean/English switching stopped working after the settings window had been opened once. macOS suspends distributed notifications for an app that loses focus, so UC Fix no longer heard macOS's own Caps Lock switching undo its choice, and input sources changed from the menu were no longer synced to other Macs. Screen lock/unlock notifications were affected the same way (only the 30 s fallback noticed).

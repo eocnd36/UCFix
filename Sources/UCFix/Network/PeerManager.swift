@@ -259,8 +259,8 @@ final class PeerManager {
         tcp.enableKeepalive = true
         tcp.keepaliveIdle = 5
         let p = NWParameters(tls: nil, tcp: tcp)
-        // Infrastructure Wi-Fi/Ethernet only: peer-to-peer would route over AWDL, the thing we try to avoid.
-        p.includePeerToPeer = false
+        // Universal Control also works over AWDL when the Macs share no network; without this we wouldn't find them there.
+        p.includePeerToPeer = true
         p.serviceClass = .interactiveVoice
         return p
     }

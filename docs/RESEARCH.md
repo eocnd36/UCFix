@@ -64,7 +64,7 @@ All five projects exist and are maintained (FOCD's last push is ~1 year old).
 | QUIC (Network.framework, macOS 12+) | Streams avoid HOL | Requires TLS identities/certs; heavier | Possible later |
 | **TCP (Nagle off) + priority scheduler + pointer coalescing** | One encrypted ordered stream; keys can't be lost or reordered; simple | A lost segment delays everything behind it (HOL) | **Chosen.** On a LAN, loss is rare; moves are merged rather than queued, bulk data is sent one 64 KB chunk at a time behind input |
 
-`includePeerToPeer = false`: UC Fix's own link uses infrastructure Wi-Fi/Ethernet, not AWDL.
+`includePeerToPeer = true` (since 0.1.6): UC Fix is also found over AWDL, like Universal Control, when two Macs share no network. Before, such Macs never appeared. Trade-off: AWDL can add Wi-Fi latency spikes; the system chooses the interface.
 
 ## 6. Design consequences
 
