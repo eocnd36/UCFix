@@ -55,7 +55,7 @@ Status values: **Implemented & Verified** (V) · **Implemented & Unverified** (U
 | IME-05/06 | First letter lost / typed in old language | U | Switch verified before returning; optimistic switch on key-down | Needs typing test |
 | IME-07 | Input source mismatch between Macs | V (logic) / U | Explicit target + sequence + resync on connect (lower ID pushes) | |
 | IME-08 | Reset after moving screens | U | Sync keeps all Macs on the same target | |
-| IME-09 | Caps Lock LED mismatch | U | `IOHIDSetModifierLockState` + 30 ms re-assert; virtual (UC) press only fixes lock state | |
+| IME-09 | Caps Lock LED mismatch | U | `IOHIDSetModifierLockState` + 30/120 ms re-assert; virtual (UC) press only fixes lock state | |
 | IME-10/11 | Korean composition during screen move / switch | P | No key buffering/re-typing; composition handled by the IME as with the menu | Documented |
 | IME-12 | Duplicate toggle handling | V | Explicit targets; duplicate remote request no-op (self-test) | |
 | IME-13 | Globe-key switching | P | Followed via TIS change notification + sync | Globe press itself not intercepted |
@@ -71,7 +71,7 @@ Status values: **Implemented & Verified** (V) · **Implemented & Unverified** (U
 | SCR-12 | Multi-touch gestures | OS | — | KNOWN_LIMITATIONS |
 | SCR-13 | Conflicts with Logi/BTT/LinearMouse/Mos/Karabiner | P | Detection + guidance | |
 | NET-01 | Random disconnects | P | Heartbeat, timeout, backoff for UC Fix links | UC OS |
-| NET-02 | Auto-reconnect failure | V (logic) / U | `Backoff` tests, `recoverNow` | |
+| NET-02 | Auto-reconnect failure | V (logic) / U | `Backoff` tests, loopback retry self-test, `recoverNow` | |
 | NET-03 | Slow initial connection | U | Bonjour + direct dial, 5 s connect timeout | |
 | NET-04 | Discovery failure | U | Bonjour + manual address | |
 | NET-05..09 | After sleep / unlock / login / network change / Wi-Fi rejoin | U | `SystemMonitor` hooks → `recover` | Login = app start |

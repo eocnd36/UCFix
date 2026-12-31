@@ -35,9 +35,8 @@ final class SystemMonitor {
         observers.append(ws.addObserver(forName: NSWorkspace.sessionDidResignActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.onLock?() })
         observers.append(ws.addObserver(forName: NSWorkspace.sessionDidBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.onUnlock?() })
         // Widely used but not formally documented: treated as a hint, the CGSession check below is authoritative.
-        let dnc = DistributedNotificationCenter.default()
-        observers.append(dnc.addObserver(forName: .init("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in self?.onLock?() })
-        observers.append(dnc.addObserver(forName: .init("com.apple.screenIsUnlocked"), object: nil, queue: .main) { [weak self] _ in self?.onUnlock?() })
+        observers.append(DistributedObserver("com.apple.screenIsLocked") { [weak self] in self?.onLock?() })
+        observers.append(DistributedObserver("com.apple.screenIsUnlocked") { [weak self] in self?.onUnlock?() })
         observers.append(NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in self?.onDisplaysChange?() })
         pathMonitor.pathUpdateHandler = { [weak self] path in
             let s = NetworkState(interfaces: path.availableInterfaces.map(\.name),

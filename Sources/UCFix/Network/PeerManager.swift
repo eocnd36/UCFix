@@ -32,6 +32,8 @@ final class PeerLink {
     let session: SecureSession
     let outbound: Bool
     let address: String
+    /// Who we dialed. Known before the handshake, so a dial that fails early can still be retried.
+    let dialedID: String?
     var scheduler = SendScheduler()
     var coalescer = PointerCoalescer(maxInFlight: 2)
     var stats = LinkStats()
@@ -42,12 +44,13 @@ final class PeerLink {
     var pingID: UInt32 = 0
     var onBulkDrained: (() -> Void)?
 
-    init(connection: NWConnection, session: SecureSession, outbound: Bool) {
+    init(connection: NWConnection, session: SecureSession, outbound: Bool, dialedID: String?) {
         self.connection = connection; self.session = session; self.outbound = outbound
         self.address = "\(connection.endpoint)"
+        self.dialedID = dialedID
     }
 
-    var peerID: String? { session.peer?.deviceID }
+    var peerID: String? { session.peer?.deviceID ?? dialedID }
 }
 
 final class PeerManager {
@@ -158,11 +161,11 @@ final class PeerManager {
         queue.async { [self] in pairingOpenUntil = uptimeSeconds() + seconds }
     }
 
-    func connect(to endpoint: NWEndpoint, pairing: Bool) {
+    func connect(to endpoint: NWEndpoint, pairing: Bool, deviceID: String? = nil) {
         queue.async { [self] in
             if pairing { pairingOpenUntil = max(pairingOpenUntil, uptimeSeconds() + 120) }
             let c = NWConnection(to: endpoint, using: Self.parameters())
-            attach(c, outbound: true)
+            attach(c, outbound: true, dialedID: deviceID)
         }
     }
 
@@ -194,7 +197,7 @@ final class PeerManager {
             }
             for (id, r) in reconnects { r.work?.cancel(); reconnects[id] = (Backoff(), nil); scheduleReconnect(id, immediate: true) }
             for d in discovered.values where trusted.contains(where: { DeviceIdentity.deviceID(for: $0) == d.deviceID }) {
-                if !links.values.contains(where: { $0.peerID == d.deviceID }) { connect(to: d.endpoint, pairing: false) }
+                if !links.values.contains(where: { $0.peerID == d.deviceID }) { connect(to: d.endpoint, pairing: false, deviceID: d.deviceID) }
             }
             browser?.cancel(); startBrowser()
             EventLog.shared.add("network", "Recovery: reconnecting to trusted peers")
@@ -310,7 +313,7 @@ final class PeerManager {
             // Auto-connect to trusted peers. Lower device ID dials to avoid two crossing connections.
             for d in found.values where isTrustedID(d.deviceID) && identity.deviceID < d.deviceID {
                 if !links.values.contains(where: { $0.peerID == d.deviceID || $0.address == "\(d.endpoint)" }) {
-                    attach(NWConnection(to: d.endpoint, using: Self.parameters()), outbound: true)
+                    attach(NWConnection(to: d.endpoint, using: Self.parameters()), outbound: true, dialedID: d.deviceID)
                 }
             }
         }
@@ -347,13 +350,13 @@ final class PeerManager {
         }
     }
 
-    private func attach(_ c: NWConnection, outbound: Bool) {
+    private func attach(_ c: NWConnection, outbound: Bool, dialedID: String? = nil) {
         let allowPairing = uptimeSeconds() < pairingOpenUntil
         let trustedKeys = trusted
         let s = SecureSession(role: outbound ? .initiator : .responder, identity: identity, name: name,
                               capabilities: capabilities, allowPairing: allowPairing,
                               isTrusted: { trustedKeys.contains($0) })
-        let l = PeerLink(connection: c, session: s, outbound: outbound)
+        let l = PeerLink(connection: c, session: s, outbound: outbound, dialedID: dialedID)
         links[l.linkID] = l
         c.stateUpdateHandler = { [weak self, weak l] st in
             guard let self, let l else { return }
@@ -514,7 +517,7 @@ final class PeerManager {
             reconnects[id]?.work = nil
             guard !links.values.contains(where: { $0.peerID == id }) else { return }
             if let ep = discovered[id]?.endpoint ?? manualAddresses[id] {
-                attach(NWConnection(to: ep, using: Self.parameters()), outbound: true)
+                attach(NWConnection(to: ep, using: Self.parameters()), outbound: true, dialedID: id)
             }
         }
         entry.work = w

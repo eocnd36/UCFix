@@ -25,6 +25,24 @@ final class Locked<T> {
 func uptimeNanos() -> UInt64 { DispatchTime.now().uptimeNanoseconds }
 func uptimeSeconds() -> TimeInterval { Double(uptimeNanos()) / 1e9 }
 
+/// Distributed-notification observer that also fires while the app is in the background. AppKit suspends delivery once
+/// the app has been active and loses focus (e.g. after closing Settings); block-based observers then hear nothing.
+final class DistributedObserver: NSObject {
+    private let handler: () -> Void
+
+    /// Keep the returned object alive. The handler runs on main.
+    init(_ name: String, handler: @escaping () -> Void) {
+        self.handler = handler
+        super.init()
+        DistributedNotificationCenter.default().addObserver(self, selector: #selector(fire), name: .init(name), object: nil,
+                                                            suspensionBehavior: .deliverImmediately)
+    }
+
+    @objc private func fire() { handler() }
+
+    deinit { DistributedNotificationCenter.default().removeObserver(self) }
+}
+
 /// In-app event history for the diagnostics page. Only event *kinds* — never key codes, text or clipboard content.
 final class EventLog: ObservableObject {
     struct Entry: Identifiable, Codable {

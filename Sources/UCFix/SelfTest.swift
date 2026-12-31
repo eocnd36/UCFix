@@ -31,6 +31,16 @@ enum SelfTest {
         _ = eng.handleRemote(seq: 1, language: .korean, sourceID: target.id, origin: "selftest", now: uptimeSeconds())
         let dup = eng.handleRemote(seq: 1, language: .korean, sourceID: target.id, origin: "selftest", now: uptimeSeconds())
         if dup != nil || tis.currentSource()?.id != target.id { failures += 1; print("FAIL duplicate remote request changed state") }
+        // After Settings has been open and closed, AppKit suspends distributed notifications; ours must still arrive.
+        let dnc = DistributedNotificationCenter.default()
+        var heard = false
+        let observer = DistributedObserver("app.ucfix.selftest") { heard = true }
+        dnc.suspended = true
+        dnc.postNotificationName(.init("app.ucfix.selftest"), object: nil, userInfo: nil, deliverImmediately: false)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        dnc.suspended = false
+        withExtendedLifetime(observer) {}
+        if heard { print("notifications arrive while the app is in the background") } else { failures += 1; print("FAIL notification lost while suspended") }
         _ = eng.apply(original, now: uptimeSeconds())
         let restored = tis.currentSource()?.id == original.id
         if !restored { failures += 1 }
@@ -101,7 +111,19 @@ enum SelfTest {
         a.disconnect(deviceID: bID) // a holds Shift down on b: b must release it
         spin(2) { lostKeysReleased }
         if !lostKeysReleased { failures += 1; print("FAIL held Shift was not released on disconnect") } else { print("disconnect released held keys on receiver") }
-        a.stop(); b.stop()
+        // The other Mac goes away for longer than one retry, then comes back on the same port.
+        established = 0
+        a.connect(host: "127.0.0.1", port: port, pairing: false)
+        spin(5) { established == 2 }
+        b.stop()
+        spin(2.5) { false } // retries at ~0.5 s and ~1.5 s fail
+        let b2 = PeerManager(identity: idB, name: "B", capabilities: AppModel.capabilities, trusted: [idA.publicKey], localInfo: { info("B") })
+        established = 0
+        b2.onEstablished = { _, _ in established += 1 }
+        b2.start(port: port, advertise: false, browse: false)
+        spin(20) { established == 2 }
+        if established == 2 { print("reconnected after several failed retries") } else { failures += 1; print("FAIL no reconnection after a failed retry") }
+        a.stop(); b2.stop()
         print(failures == 0 ? "PASS network" : "FAIL network (\(failures))")
         return failures
     }

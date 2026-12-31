@@ -42,8 +42,6 @@ final class TISInputSources: InputSourceSystem {
 
     /// Fires for every selected-input-source change (menu, Ctrl+Space, Globe key, our own selects).
     static func observeChanges(_ handler: @escaping () -> Void) -> NSObjectProtocol {
-        DistributedNotificationCenter.default().addObserver(
-            forName: NSNotification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String),
-            object: nil, queue: .main) { _ in handler() }
+        DistributedObserver(kTISNotifySelectedKeyboardInputSourceChanged as String, handler: handler)
     }
 }

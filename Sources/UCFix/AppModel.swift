@@ -295,8 +295,13 @@ final class AppModel: ObservableObject {
             case let .setCapsLock(on):
                 capsLockExpected = on
                 CapsLockHID.setCapsLock(on)
-                // The system may apply its own toggle just after our callback; assert once more.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { CapsLockHID.setCapsLock(on) }
+                // The system applies its own toggle right after our callback or, as seen on macOS 26.5, 75 ms later;
+                // assert again after both (and before the shortest hold threshold, 0.2 s).
+                for delay in [0.03, 0.12] {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                        if self?.capsLockExpected == on { CapsLockHID.setCapsLock(on) }
+                    }
+                }
             case .toggleLanguage where !peerDrives:
                 let (outcome, msg) = language.toggle(now: uptimeSeconds())
                 guardCapsTarget(outcome)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5 — 2026-12-31
+
+- Fix: Caps Lock Korean/English switching stopped working after the settings window had been opened once. macOS suspends distributed notifications for an app that loses focus, so UC Fix no longer heard macOS's own Caps Lock switching undo its choice, and input sources changed from the menu were no longer synced to other Macs. Screen lock/unlock notifications were affected the same way (only the 30 s fallback noticed).
+- Fix: automatic reconnection stopped after the first failed attempt. It now keeps retrying with backoff as intended.
+- Fix: Caps Lock could stay on after switching with macOS's own Caps Lock switching turned off, on keyboards where macOS turns Caps Lock on 75 ms after the key press.
+
 ## 0.1.4 — 2026-12-05
 
 - Update check: UC Fix checks the signed `feed.json` of the latest GitHub release once a day (on by default, can be turned off in Settings › General) and shows "Update Available" in the menu bar menu and settings. "Download and Verify…" saves the DMG to Downloads only if it matches the signed hash, then opens it; UC Fix never replaces itself.

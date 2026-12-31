@@ -89,3 +89,11 @@ Reproduced with a TIS change watcher and the WindowServer HID log, user pressing
 - 0.1.1: key-down → ABC after ~20 ms; key-up → back to 2-Set Korean ~15 ms later (macOS's own Caps Lock switching, setting key absent = on). Net: no change, every press.
 - 0.1.2: macOS's key-up switch is reverted ~5 ms later; the user confirmed each press alternates Korean/English when typing.
 - 44 unit tests, `scripts/test.sh` (network + TIS self tests, renders) pass. **Not verified:** the iMac (0.1.2 not installed there) and the guard for a peer's Caps press arriving via Universal Control.
+
+## Lost notifications and reconnection (0.1.5, 2026-12-31)
+
+Found in one day of real use of 0.1.4 on the Mac mini (macOS 26.5), from the unified log:
+- Three presses in a row (14:41:13–14:41:16) selected Korean, macOS switched back to ABC ~100 ms later, and UC Fix did not react. Cause reproduced with a small background app: after its window was opened and closed, `DistributedNotificationCenter.suspended` is true and a source change made by another process was not delivered (0 of 8 on time); with `.deliverImmediately` 8 of 8 were.
+- After a disconnect at 13:59:51 one dial failed (14:00:02) and none followed until a network change at 14:29. Dials that failed before the handshake had no device ID, so no retry was scheduled.
+- In those presses the system set Caps Lock 75 ms after the key-down, later than UC Fix's last re-assert (30 ms).
+- `--selftest-tis` and `--selftest-network` now cover the first two and fail without the fixes. **Not verified:** a physical key press with 0.1.5; the 75 ms case with macOS's own switching off (derived from the log).
